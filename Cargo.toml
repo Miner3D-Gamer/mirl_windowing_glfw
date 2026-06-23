@@ -11,15 +11,15 @@ all = []
 _checking = []
 c_compatible = []
 
-cursor_show_hotspot = []
+cursor_show_hotspot = ["dep:mirl_graphics"]
 
 [dependencies]
 mirl_windowing_core = { version = "0.0.0-alpha" }
 mirl_system = { version = "0.0.0-alpha" }
 mirl_buffer = { version = "0.0.0-alpha" }
-mirl_core = { version = "0.0.0-alpha" }
 mirl_extensions = { version = "0.0.0-alpha", features = ["glfw"] }
-mirl_input = { version = "0.0.0-alpha", features = ["glfw"] }
+mirl_input = { version = "0.0.0-alpha" }
+mirl_graphics = { version = "0.0.0-alpha", optional = true }
 
 
 raw-window-handle = { version = ">=0.6.2", default-features = false }

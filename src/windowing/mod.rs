@@ -1,9 +1,9 @@
 use glfw::{Action, Context};
 
 use mirl_buffer::Buffer;
-use mirl_core::platform::KeyCode;
-use mirl_core::platform::KeyboardState;
 use mirl_extensions::*;
+use mirl_input::keyboard::KeyCode;
+use mirl_input::keyboard::KeyboardState;
 use mirl_input::mouse::{
     DefaultCursorColorInfo, LoadCursorError, LoadDefaultCustomCursor, MouseButton,
     cursors::{CursorResolution, DefaultCursors, RawCursor},
@@ -31,14 +31,15 @@ pub struct Framework {
     maximized: bool,
     minimized: bool,
 }
+/// The error logger
 #[allow(clippy::needless_pass_by_value, clippy::trivially_copy_pass_by_ref)]
-fn log_errors(error: glfw::Error, description: String, _: &()) {
+pub fn _log_errors(error: glfw::Error, description: String, _: &()) {
     println!("GLFW Error:\n- Error: {error} \n- Description: {description}");
 }
 
 /// A custom error callback
 pub static LOG_ERRORS: Option<glfw::ErrorCallback<()>> = Some(glfw::Callback {
-    f: log_errors,
+    f: _log_errors,
     data: (),
 });
 
@@ -96,13 +97,13 @@ impl NewWindow for Framework {
         gl::load_with(|symbol| window.get_proc_address(symbol).cast());
 
         // Create shader program
-        let shader_program = unsafe { create_shader_program() };
+        let shader_program = unsafe { _create_shader_program() };
 
         // Set up vertex data and buffers
-        let (vao, _vbo, _ebo) = unsafe { setup_vertices() };
+        let (vao, _vbo, _ebo) = unsafe { _setup_vertices() };
 
         // Create texture
-        let texture = unsafe { create_texture() };
+        let texture = unsafe { _create_texture() };
         Ok(Self {
             glfw,
             window,
@@ -129,7 +130,7 @@ impl Window for Framework {
         // Poll events
         self.glfw.poll_events();
 
-        process_events(self);
+        _process_events(self);
 
         if self.width > i32::MAX as usize {
             return Err(WindowError::Misc("Window too wide".to_string()));
@@ -140,7 +141,7 @@ impl Window for Framework {
         // Render
         unsafe {
             // Update texture with buffer data
-            update_texture(self.texture, self.width as i32, self.height as i32, buffer);
+            _update_texture(self.texture, self.width as i32, self.height as i32, buffer);
 
             // Clear the screen
             gl::ClearColor(0.2, 0.3, 0.3, 1.0);
@@ -265,8 +266,9 @@ impl ExtendedKeyboardInput for Framework {
         self.keyboard_manager.get_all_pressed_keys()
     }
 }
-
-const fn action_to_bool(action: Action) -> Option<bool> {
+#[must_use]
+/// Ask a glfw if something should be changed
+pub const fn action_to_bool(action: Action) -> Option<bool> {
     match action {
         Action::Press => Some(true),
         Action::Release => Some(false),
@@ -347,7 +349,8 @@ const FRAGMENT_SHADER_SOURCE: &str = r"
     }
 ";
 
-fn process_events(window: &mut Framework) {
+/// Process glfw events
+pub fn _process_events(window: &mut Framework) {
     let events: &std::sync::mpsc::Receiver<(f64, glfw::WindowEvent)> = &window.events;
     window.mouse_manager.reset_scroll();
 
@@ -530,24 +533,29 @@ pub const fn map_glfw_key_to_keycode(key: glfw::Key) -> KeyCode {
     }
 }
 #[allow(unsafe_op_in_unsafe_fn)]
-unsafe fn create_shader_program() -> u32 {
+#[must_use]
+/// Create a shader program and return its id
+///
+/// # Safety
+/// No clue
+pub unsafe fn _create_shader_program() -> u32 {
     let vertex_shader = gl::CreateShader(gl::VERTEX_SHADER);
     let c_str_vert = std::ffi::CString::new(VERTEX_SHADER_SOURCE.as_bytes()).unwrap_unchecked();
     gl::ShaderSource(vertex_shader, 1, &c_str_vert.as_ptr(), core::ptr::null());
     gl::CompileShader(vertex_shader);
-    check_shader_errors(vertex_shader, "VERTEX");
+    _check_shader_errors(vertex_shader, "VERTEX");
 
     let fragment_shader = gl::CreateShader(gl::FRAGMENT_SHADER);
     let c_str_frag = std::ffi::CString::new(FRAGMENT_SHADER_SOURCE.as_bytes()).unwrap_unchecked();
     gl::ShaderSource(fragment_shader, 1, &c_str_frag.as_ptr(), core::ptr::null());
     gl::CompileShader(fragment_shader);
-    check_shader_errors(fragment_shader, "FRAGMENT");
+    _check_shader_errors(fragment_shader, "FRAGMENT");
 
     let shader_program = gl::CreateProgram();
     gl::AttachShader(shader_program, vertex_shader);
     gl::AttachShader(shader_program, fragment_shader);
     gl::LinkProgram(shader_program);
-    check_program_errors(shader_program);
+    _check_program_errors(shader_program);
 
     gl::DeleteShader(vertex_shader);
     gl::DeleteShader(fragment_shader);
@@ -577,7 +585,11 @@ unsafe fn create_shader_program() -> u32 {
 //     }
 // }
 #[allow(unsafe_op_in_unsafe_fn)]
-unsafe fn check_shader_errors(shader: u32, shader_type: &str) {
+/// Check if everything's okay with the shader
+///
+/// # Safety
+/// No clue
+pub unsafe fn _check_shader_errors(shader: u32, shader_type: &str) {
     let mut success = 0;
     gl::GetShaderiv(shader, gl::COMPILE_STATUS, &raw mut success);
     if success == 0 {
@@ -617,7 +629,11 @@ unsafe fn check_shader_errors(shader: u32, shader_type: &str) {
 //     }
 // }
 #[allow(unsafe_op_in_unsafe_fn)]
-unsafe fn check_program_errors(program: u32) {
+/// Check the program for errors
+///
+/// # Safety
+/// No clue
+pub unsafe fn _check_program_errors(program: u32) {
     let mut success = 0;
     gl::GetProgramiv(program, gl::LINK_STATUS, &raw mut success);
     if success == 0 {
@@ -644,7 +660,12 @@ unsafe fn check_program_errors(program: u32) {
 }
 #[allow(unsafe_op_in_unsafe_fn)]
 #[allow(clippy::cast_possible_wrap)]
-unsafe fn setup_vertices() -> (u32, u32, u32) {
+#[must_use]
+/// This function probably return a rectangle, no clue though
+///
+/// # Safety
+/// No clue
+pub unsafe fn _setup_vertices() -> (u32, u32, u32) {
     // Vertices for a quad (rectangle) that covers the screen
     #[rustfmt::skip]
     let vertices: [f32; 20] = [
@@ -712,7 +733,12 @@ unsafe fn setup_vertices() -> (u32, u32, u32) {
 #[allow(unsafe_op_in_unsafe_fn)]
 #[allow(clippy::cast_possible_wrap)]
 #[inline]
-unsafe fn create_texture() -> u32 {
+#[must_use]
+/// Create a glfw texture and return its id
+///
+/// # Safety
+/// No clue
+pub unsafe fn _create_texture() -> u32 {
     let mut texture = 0;
     gl::GenTextures(1, &raw mut texture);
     gl::BindTexture(gl::TEXTURE_2D, texture);
@@ -727,7 +753,11 @@ unsafe fn create_texture() -> u32 {
 }
 #[inline]
 #[allow(unsafe_op_in_unsafe_fn)]
-unsafe fn update_texture(texture: u32, width: i32, height: i32, buffer: &[u32]) {
+/// Update a texture with new data
+///
+/// # Safety
+/// No clue
+pub unsafe fn _update_texture(texture: u32, width: i32, height: i32, buffer: &[u32]) {
     gl::BindTexture(gl::TEXTURE_2D, texture);
     // TODO: Replace this function call with a R <-> B switch in the shader
     // let rgba_buffer = mirl_core::graphics::switch_red_and_blue_list(buffer);

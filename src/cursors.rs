@@ -1,24 +1,25 @@
 // //use crate::misc::copyable_list::buffer_to_copy_list;
 
+#[cfg(feature = "cursor_show_hotspot")]
+use mirl_buffer::traits::BufferSetPixel;
 use mirl_input::mouse::{
     DefaultCursorColorInfo, LoadCursorError, LoadDefaultCustomCursor,
     cursors::{CursorResolution, DefaultCursors, RawCursor},
     loading::get_raw_default_cursors,
 };
 use mirl_system::cursors::{CursorType, UseCursorError};
-
 /// Create a Cursor type for glfw
 ///
 /// # Errors
 /// [`LoadCursorError`]
 pub fn cursor_from_raw_cursor(raw_cursor: RawCursor) -> Result<GlfwRawCursor, LoadCursorError> {
     #[cfg(feature = "cursor_show_hotspot")]
-    let mut buffer = buffer;
+    let mut raw_cursor = raw_cursor;
 
     #[cfg(feature = "cursor_show_hotspot")]
-    buffer.set_pixel_safe(
-        (cursor.hot_spot_x as usize, cursor.hot_spot_y as usize),
-        crate::graphics::colors::RED,
+    raw_cursor.image.set_pixel_safe(
+        (raw_cursor.hotspot.0 as usize, raw_cursor.hotspot.1 as usize),
+        mirl_graphics::colors::RED,
     );
     GlfwRawCursor::new(raw_cursor)
 }
@@ -112,7 +113,7 @@ impl LoadDefaultCustomCursor for GlfwRawCursor {
 }
 
 /// Get the default cursors in image + hotspot form ([`DefaultRawSVGCursor`])
-/// 
+///
 /// # Errors
 /// [`LoadCursorError`]
 pub fn get_glfw_default_cursors(
