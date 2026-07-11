@@ -10,13 +10,10 @@ authors.workspace = true
 all = []
 _checking = []
 c_compatible = []
-
 cursor_show_hotspot = ["dep:mirl_graphics"]
 
 [dependencies]
-
 gl = { version = "0.14.0" }
-
 # GLFW
 glfw = { version = "0.51.0" }
 mirl_buffer = { version = "0.0.0-alpha" }
@@ -25,7 +22,6 @@ mirl_graphics = { version = "0.0.0-alpha", optional = true }
 mirl_input = { version = "0.0.0-alpha" }
 mirl_system = { version = "0.0.0-alpha" }
 mirl_windowing_core = { version = "0.0.0-alpha" }
-
 raw-window-handle = { version = "0.6", default-features = false }
 
 [build-dependencies]
