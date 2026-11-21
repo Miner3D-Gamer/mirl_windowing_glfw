@@ -4,6 +4,7 @@ use mirl_buffer::Buffer;
 use mirl_extensions::*;
 use mirl_input::keyboard::KeyCode;
 use mirl_input::keyboard::KeyboardState;
+use mirl_input::mouse::ButtonState;
 use mirl_input::mouse::{
     DefaultCursorColorInfo, LoadCursorError, LoadDefaultCustomCursor, MouseButton,
     cursors::{CursorResolution, DefaultCursors, RawCursor},
@@ -44,7 +45,8 @@ pub static LOG_ERRORS: Option<glfw::ErrorCallback<()>> = Some(glfw::Callback {
 });
 
 impl NewWindow for Framework {
-    fn new(title: &str, settings: WindowSettings) -> Result<Self, WindowError> {
+    fn new<S: IntoPatch<WindowSettings>>(title: &str, settings: S) -> Result<Self, WindowError> {
+        let settings = settings.into_value();
         // Initialize GLFW
         let Ok(mut glfw) = glfw::init(LOG_ERRORS) else {
             return Err(WindowError::FailedToOpenWindow(
@@ -56,6 +58,7 @@ impl NewWindow for Framework {
         glfw.window_hint(glfw::WindowHint::OpenGlProfile(
             glfw::OpenGlProfileHint::Core,
         ));
+
         #[cfg(target_os = "macos")]
         glfw.window_hint(glfw::WindowHint::OpenGlForwardCompat(true));
 
@@ -120,7 +123,8 @@ impl NewWindow for Framework {
         })
     }
 }
-impl Window for Framework {
+
+impl WindowingVisualUpdate for Framework {
     fn update_raw(
         &mut self,
         buffer: &[u32],
@@ -158,14 +162,21 @@ impl Window for Framework {
         self.window.swap_buffers();
         Ok(())
     }
-    fn close_and_clean_up(&mut self) {
+}
+impl Window for Framework {
+    fn is_open(&self) -> bool {
+        !self.window.should_close()
+    }
+    fn set_title(&mut self, title: &str) {
+        self.window.set_title(title);
+    }
+}
+impl Drop for Framework {
+    fn drop(&mut self) {
         unsafe {
             gl::DeleteTextures(1, &raw const self.texture);
             gl::DeleteProgram(self.shader_program);
         }
-    }
-    fn is_open(&self) -> bool {
-        !self.window.should_close()
     }
 }
 
@@ -245,14 +256,14 @@ impl MouseInput for Framework {
         // let relative_y = mouse_y - window_y as isize;
         // return Some((relative_x, relative_y));
     }
-    fn is_mouse_down(&self, button: MouseButton) -> bool {
-        self.mouse_manager.is_mouse_button_pressed(button)
+    fn get_mouse_button(&self, button: MouseButton) -> Option<ButtonState> {
+        Some(self.mouse_manager.get_mouse_button(button))
     }
 }
 
 impl KeyboardInput for Framework {
-    fn is_key_down(&self, keycode: KeyCode) -> bool {
-        self.keyboard_manager.is_key_pressed(keycode)
+    fn get_key(&self, keycode: KeyCode) -> mirl_input::mouse::ButtonState {
+        self.keyboard_manager.get_key(keycode)
     }
 }
 impl ExtendedMouseInput for Framework {
@@ -261,11 +272,11 @@ impl ExtendedMouseInput for Framework {
     }
 }
 
-impl ExtendedKeyboardInput for Framework {
-    fn get_all_keys_down(&self) -> Vec<KeyCode> {
-        self.keyboard_manager.get_all_pressed_keys()
-    }
-}
+// impl ExtendedKeyboardInput for Framework {
+//     fn get_all_keys_down(&self) -> Vec<KeyCode> {
+//         self.keyboard_manager.get_all_pressed_keys()
+//     }
+// }
 #[must_use]
 /// Ask a glfw if something should be changed
 pub const fn action_to_bool(action: Action) -> Option<bool> {
@@ -297,11 +308,6 @@ impl GetWindowHandle for Framework {
     }
 }
 
-impl ExtendedWindow for Framework {
-    fn set_title(&mut self, title: &str) {
-        self.window.set_title(title);
-    }
-}
 use mirl_system::cursors::CursorType;
 impl ManageCursorStyle<GlfwRawCursor> for Framework {
     fn load_custom_default_cursors(
@@ -373,10 +379,9 @@ pub fn _process_events(window: &mut Framework) {
             }
             glfw::WindowEvent::MouseButton(button, action, _mods) => {
                 if let Some(action) = action_to_bool(action) {
-                    window.mouse_manager.set_mouse_button_state(
-                        map_glfw_mouse_button_to_mouse_button(button),
-                        action,
-                    );
+                    window
+                        .mouse_manager
+                        .update_mouse_button(map_glfw_mouse_button_to_mouse_button(button), action);
                 }
             }
             glfw::WindowEvent::Maximize(bool) => {
@@ -397,11 +402,11 @@ pub const fn map_glfw_mouse_button_to_mouse_button(button: glfw::MouseButton) ->
         glfw::MouseButton::Button1 => MouseButton::Left,
         glfw::MouseButton::Button2 => MouseButton::Right,
         glfw::MouseButton::Button3 => MouseButton::Middle,
-        glfw::MouseButton::Button4
-        | glfw::MouseButton::Button5
-        | glfw::MouseButton::Button6
-        | glfw::MouseButton::Button7
-        | glfw::MouseButton::Button8 => MouseButton::Unsupported,
+        glfw::MouseButton::Button4 => MouseButton::Extra1,
+        glfw::MouseButton::Button5 => MouseButton::Extra2,
+        glfw::MouseButton::Button6 => MouseButton::Extra3,
+        glfw::MouseButton::Button7 => MouseButton::Extra4,
+        glfw::MouseButton::Button8 => MouseButton::Extra5,
     }
 }
 #[must_use]
